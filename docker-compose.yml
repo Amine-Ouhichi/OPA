@@ -1,0 +1,54 @@
+services:
+  # Open Policy Agent Server
+  opa:
+    image: openpolicyagent/opa:latest
+    container_name: opa-server
+    ports:
+      - "8181:8181"
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "--log-level=debug"
+      - "--set=decision_logs.console=true"
+      - "/policies"
+      - "/data"
+    volumes:
+      - ./opa/policies:/policies
+      - ./opa/data:/data
+    networks:
+      - opa-network
+
+  # Spring Boot Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: opa-backend
+    ports:
+      - "8080:8080"
+    environment:
+      - OPA_URL=http://opa:8181
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - opa
+    restart: on-failure
+    networks:
+      - opa-network
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: opa-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - opa-network
+
+networks:
+  opa-network:
+    driver: bridge

@@ -1,0 +1,25 @@
+{
+    "users": {
+        "admin": {
+            "username": "admin",
+            "password": "admin",
+            "role": "admin",
+            "department": "IT",
+            "email": "admin@demo.com"
+        },
+        "editor": {
+            "username": "editor",
+            "password": "editor",
+            "role": "editor",
+            "department": "Content",
+            "email": "editor@demo.com"
+        },
+        "viewer": {
+            "username": "viewer",
+            "password": "viewer",
+            "role": "viewer",
+            "department": "Sales",
+            "email": "viewer@demo.com"
+        }
+    }
+}
