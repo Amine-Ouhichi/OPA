@@ -143,3 +143,49 @@ reason := "Classification level too high" if {
     allow
     not can_access_classification
 }
+
+# ============================================================
+# ESCALATION / APPROVAL WORKFLOW RULES
+# ============================================================
+
+# Default deny for escalation actions
+default can_request_edit := false
+default can_approve_edit := false
+default can_reject_edit := false
+default can_view_edit_requests := false
+
+# Editors can request edits on documents they don't own
+can_request_edit if {
+    input.user.role == "editor"
+}
+
+# Admins can also request edits (though they can edit directly)
+can_request_edit if {
+    input.user.role == "admin"
+}
+
+# Only admins can approve edit requests
+can_approve_edit if {
+    input.user.role == "admin"
+}
+
+# Only admins can reject edit requests
+can_reject_edit if {
+    input.user.role == "admin"
+}
+
+# Admins can view all pending edit requests
+can_view_edit_requests if {
+    input.user.role == "admin"
+}
+
+# Escalation decision details for debugging
+escalation_decision := {
+    "can_request_edit": can_request_edit,
+    "can_approve_edit": can_approve_edit,
+    "can_reject_edit": can_reject_edit,
+    "can_view_edit_requests": can_view_edit_requests,
+    "user": input.user.username,
+    "role": input.user.role
+}
+

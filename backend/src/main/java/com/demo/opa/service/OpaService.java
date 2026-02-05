@@ -129,4 +129,83 @@ public class OpaService {
             return null;
         }
     }
+
+    // ============================================================
+    // ESCALATION WORKFLOW METHODS
+    // ============================================================
+
+    /**
+     * Check if a user can request edits on documents they don't own.
+     * Only editors can request edits.
+     */
+    public boolean canRequestEdit(String username, String role) {
+        OpaRequest request = buildRequest(username, role, "request_edit", null);
+        
+        try {
+            OpaResponse response = opaWebClient.post()
+                    .uri("/v1/data/authz/can_request_edit")
+                    .body(Mono.just(request), OpaRequest.class)
+                    .retrieve()
+                    .bodyToMono(OpaResponse.class)
+                    .block();
+
+            boolean allowed = response != null && Boolean.TRUE.equals(response.getResult());
+            log.info("OPA Decision (can_request_edit): user={}, role={}, allowed={}", 
+                    username, role, allowed);
+            return allowed;
+        } catch (Exception e) {
+            log.error("Error checking can_request_edit: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Check if a user can approve/reject edit requests.
+     * Only admins can approve edit requests.
+     */
+    public boolean canApproveEdit(String username, String role) {
+        OpaRequest request = buildRequest(username, role, "approve_edit", null);
+        
+        try {
+            OpaResponse response = opaWebClient.post()
+                    .uri("/v1/data/authz/can_approve_edit")
+                    .body(Mono.just(request), OpaRequest.class)
+                    .retrieve()
+                    .bodyToMono(OpaResponse.class)
+                    .block();
+
+            boolean allowed = response != null && Boolean.TRUE.equals(response.getResult());
+            log.info("OPA Decision (can_approve_edit): user={}, role={}, allowed={}", 
+                    username, role, allowed);
+            return allowed;
+        } catch (Exception e) {
+            log.error("Error checking can_approve_edit: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Check if a user can view all pending edit requests.
+     * Only admins can view all pending edit requests.
+     */
+    public boolean canViewEditRequests(String username, String role) {
+        OpaRequest request = buildRequest(username, role, "view_edit_requests", null);
+        
+        try {
+            OpaResponse response = opaWebClient.post()
+                    .uri("/v1/data/authz/can_view_edit_requests")
+                    .body(Mono.just(request), OpaRequest.class)
+                    .retrieve()
+                    .bodyToMono(OpaResponse.class)
+                    .block();
+
+            boolean allowed = response != null && Boolean.TRUE.equals(response.getResult());
+            log.info("OPA Decision (can_view_edit_requests): user={}, role={}, allowed={}", 
+                    username, role, allowed);
+            return allowed;
+        } catch (Exception e) {
+            log.error("Error checking can_view_edit_requests: {}", e.getMessage());
+            return false;
+        }
+    }
 }

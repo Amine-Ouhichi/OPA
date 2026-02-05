@@ -176,8 +176,14 @@ public class DocumentController {
         
         // Add permission flags for frontend
         enriched.put("canRead", true); // Already filtered
-        enriched.put("canUpdate", opaService.isAllowed(username, role, "update", doc));
+        boolean canUpdate = opaService.isAllowed(username, role, "update", doc);
+        enriched.put("canUpdate", canUpdate);
         enriched.put("canDelete", opaService.isAllowed(username, role, "delete", doc));
+        
+        // Escalation: Can request edit if user cannot directly update but can request edits
+        // (editor role on a document they don't own)
+        boolean canRequestEdit = !canUpdate && opaService.canRequestEdit(username, role);
+        enriched.put("canRequestEdit", canRequestEdit);
         
         return enriched;
     }

@@ -192,6 +192,95 @@ public boolean isAllowed(String username, String role, String action, Document d
 
 ---
 
+## Escalation / Approval Workflow
+
+This project includes an **escalation workflow** that demonstrates how OPA can be used to implement approval-based access control.
+
+### How It Works
+
+```
+┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
+│     Editor      │────▶│  Edit Request    │────▶│      Admin      │
+│  Requests Edit  │     │   (PENDING)      │     │  Reviews/Approves│
+└─────────────────┘     └──────────────────┘     └─────────────────┘
+                                │                         │
+                                │    On Approve           │
+                                ▼                         │
+                        ┌──────────────────┐              │
+                        │   Document is    │◀─────────────┘
+                        │    Updated       │
+                        └──────────────────┘
+```
+
+### Workflow Steps
+
+1. **Editor sees a document they don't own** - They cannot directly edit it
+2. **Editor clicks "Request Edit"** - Opens a form to propose changes
+3. **Edit Request is created** - Stored with PENDING status
+4. **Admin sees Approval Queue** - Views all pending edit requests
+5. **Admin approves or rejects** - 
+   - **Approve**: Changes are applied to the original document
+   - **Reject**: Request is marked as rejected with optional comment
+
+### OPA Policy Rules for Escalation
+
+```rego
+# Editors can request edits on documents they don't own
+can_request_edit if {
+    input.user.role == "editor"
+}
+
+# Only admins can approve edit requests
+can_approve_edit if {
+    input.user.role == "admin"
+}
+
+# Only admins can reject edit requests  
+can_reject_edit if {
+    input.user.role == "admin"
+}
+
+# Admins can view all pending edit requests
+can_view_edit_requests if {
+    input.user.role == "admin"
+}
+```
+
+### API Endpoints
+
+| Method | Endpoint | Description | Access |
+|--------|----------|-------------|--------|
+| `POST` | `/api/edit-requests` | Create edit request | Editor |
+| `GET` | `/api/edit-requests` | Get all pending requests | Admin |
+| `GET` | `/api/edit-requests/my-requests` | Get own requests | Editor |
+| `POST` | `/api/edit-requests/{id}/approve` | Approve request | Admin |
+| `POST` | `/api/edit-requests/{id}/reject` | Reject request | Admin |
+| `DELETE` | `/api/edit-requests/{id}` | Cancel own request | Editor |
+
+### Testing the Escalation Workflow
+
+```bash
+# 1. Test that editor can request edit
+curl -X POST http://localhost:8181/v1/data/authz/can_request_edit \
+  -H "Content-Type: application/json" \
+  -d '{"input": {"user": {"role": "editor"}}}'
+# Response: {"result": true}
+
+# 2. Test that viewer cannot request edit
+curl -X POST http://localhost:8181/v1/data/authz/can_request_edit \
+  -H "Content-Type: application/json" \
+  -d '{"input": {"user": {"role": "viewer"}}}'
+# Response: {"result": false}
+
+# 3. Test that admin can approve
+curl -X POST http://localhost:8181/v1/data/authz/can_approve_edit \
+  -H "Content-Type: application/json" \
+  -d '{"input": {"user": {"role": "admin"}}}'
+# Response: {"result": true}
+```
+
+---
+
 ## Why Use OPA?
 
 ### Traditional Approach (Embedded Authorization)
@@ -264,6 +353,10 @@ opa test policies/ -v
 | `backend/.../OpaConfig.java` | WebClient configuration for OPA |
 | `backend/.../OpaRequest.java` | Request model sent to OPA |
 | `backend/.../OpaResponse.java` | Response model from OPA |
+| `backend/.../EditRequest.java` | Model for pending edit requests (escalation) |
+| `backend/.../EditRequestService.java` | Service for managing edit requests |
+| `backend/.../EditRequestController.java` | REST API for edit request operations |
+| `frontend/.../edit-request.service.ts` | Angular service for edit request API |
 
 ---
 

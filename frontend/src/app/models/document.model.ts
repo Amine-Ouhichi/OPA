@@ -9,6 +9,7 @@ export interface Document {
     canRead?: boolean;
     canUpdate?: boolean;
     canDelete?: boolean;
+    canRequestEdit?: boolean;  // Escalation: can request edit on documents user doesn't own
 }
 
 export interface CreateDocumentRequest {
@@ -16,3 +17,26 @@ export interface CreateDocumentRequest {
     content: string;
     classification: 'public' | 'internal' | 'confidential';
 }
+
+export interface EditRequest {
+    id: string;
+    documentId: string;
+    originalDocumentTitle: string;
+    requestedBy: string;
+    proposedTitle: string;
+    proposedContent: string;
+    proposedClassification: 'public' | 'internal' | 'confidential';
+    status: 'PENDING' | 'APPROVED' | 'REJECTED';
+    reviewedBy?: string;
+    reviewComment?: string;
+    createdAt: string;
+    reviewedAt?: string;
+}
+
+export interface CreateEditRequest {
+    documentId: string;
+    proposedTitle: string;
+    proposedContent: string;
+    proposedClassification: 'public' | 'internal' | 'confidential';
+}
+
